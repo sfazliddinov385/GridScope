@@ -17,6 +17,12 @@ jobs:
           sudo apt-get update -qq
           sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends tshark
           python -m pip install -r requirements.txt
+      - name: Allow the offline reader to open research captures
+        run: |
+          if [ -f /etc/apparmor.d/tshark ]; then
+            printf 'owner "%s/tests/fixtures/research/*/*.pcap" r,\n' "$GITHUB_WORKSPACE" | sudo tee -a /etc/apparmor.d/local/tshark
+            sudo apparmor_parser -r /etc/apparmor.d/tshark
+          fi
       - name: Validate modeled topology
         run: python scripts/validate_topology.py
       - name: Test policy, packet analysis, and evidence integrity
