@@ -1,0 +1,44 @@
+version: 1
+protocols:
+  modbus:
+    policy: coimbra-modbus.yml
+    window_seconds: 1
+    fixtures:
+      train.pcap: {role: train}
+      holdout.pcap: {role: benign}
+      holdout-replication.pcap: {role: benign}
+      query-flood-replication.pcap:
+        role: positive
+        require_rate: true
+        required_hits:
+          MB-UNKNOWN-MASTER: [258, 1679, 3416]
+        frame_digests:
+          MB-UNKNOWN-MASTER: a871ec415a0b7dce70fcdae97cc24b18addfcd73fd21fc2a145190c1564d8ca5
+      query-flood.pcap:
+        role: positive
+        require_rate: true
+        required_hits:
+          MB-UNAUTHORIZED-WRITE: [72, 2391, 4693]
+          MB-UNKNOWN-MASTER: [72, 2391, 4693]
+        frame_digests:
+          MB-UNAUTHORIZED-WRITE: f2963d4b38ffe1fe630d8206dd380778bebdec92c0b61d9d282959ef01706bc6
+  dnp3:
+    policy: zenodo-dnp3.yml
+    window_seconds: 1
+    fixtures:
+      dnp3-normal-train.pcap: {role: train}
+      dnp3-normal-holdout.pcap: {role: benign}
+      dnp3-cold-restart.pcap:
+        role: positive
+        required_hits:
+          DNP3-UNAUTHORIZED-CONTROL: [1]
+          DNP3-UNKNOWN-MASTER: [1]
+        frame_digests:
+          DNP3-UNAUTHORIZED-CONTROL: 6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b
+      dnp3-disable-unsolicited.pcap:
+        role: positive
+        required_hits:
+          DNP3-UNAUTHORIZED-CONTROL: [1]
+          DNP3-UNKNOWN-MASTER: [1]
+        frame_digests:
+          DNP3-UNAUTHORIZED-CONTROL: 6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b

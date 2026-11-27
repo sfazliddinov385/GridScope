@@ -1,0 +1,107 @@
+{
+  "dataset": "University of Coimbra Modbus TCP SCADA #1 (ATENA H2020 testbed)",
+  "authors": "Ivo Frazão, Pedro Henriques Abreu, Tiago Cruz, Hélder Araújo, Paulo Simões",
+  "publication": "Denial of Service Attacks: Detecting the Frailties of Machine Learning Algorithms in the Classification Process",
+  "doi": "https://doi.org/10.1007/978-3-030-05849-4_19",
+  "source_url": "https://github.com/tjcruz-dei/ICS_PCAPS/releases/tag/MODBUSTCP%231",
+  "download_url": "https://github.com/tjcruz-dei/ICS_PCAPS/releases/download/MODBUSTCP%231/captures1_v2.zip",
+  "license": "CC BY 3.0",
+  "license_url": "https://creativecommons.org/licenses/by/3.0/",
+  "license_declaration": "https://github.com/tjcruz-dei/ICS_PCAPS#license",
+  "archive_sha256": "a34eaefa9f2afb51ae1854a6d8e01743ae5a34995035c35112dc34a84daf5c7d",
+  "extraction": "Classic PCAP global header and contiguous original records copied byte for byte. One-based inclusive source frame indices. Elapsed windows are seconds since that recording's first frame, start inclusive and stop exclusive.",
+  "label_basis": "The clean members are distinct, publisher-labeled nominal recordings. The two positive members come from the publisher's one-minute Modbus query-flood and five-minute Query2 flooding exercises. The GridScope allowlist is a lab policy derived from the nominal master inventory. The publication does not give per-packet authorization decisions.",
+  "replication_selection": "Before examining either additional recording or scoring it, select the unused six-hour clean recording at [60, 90) elapsed seconds and the separate five-minute Query2 exercise in a half-hour capture at [330, 334). The positive time is based on an approximately five-minute warmup in the earlier, different exercise. Keep the fixed windows regardless of detector outcome.",
+  "fixtures": [
+    {
+      "file": "train.pcap",
+      "protocol": "modbus",
+      "role": "benign_train",
+      "source_member": "captures1_v2/clean/eth2dump-clean-0,5h_1.pcap",
+      "source_sha256": "f20331297aa929d95c4d5e323c6fe80e564ef2d846875eb37632e39e3d62afe3",
+      "source_frames": [
+        1183,
+        2949
+      ],
+      "elapsed_seconds": [
+        60,
+        150
+      ],
+      "packet_count": 1767,
+      "size_bytes": 145392,
+      "sha256": "2a5ebe22a8ebe80d3f54daa2316d9cdb487013ba70ba012a8e3db7d5e80c2d2e"
+    },
+    {
+      "file": "holdout.pcap",
+      "protocol": "modbus",
+      "role": "benign_holdout",
+      "source_member": "captures1_v2/clean/eth2dump-clean-1h_1.pcap",
+      "source_sha256": "c821daedcd276ea0066d538760a9cd69df6ca27c8e1b05ebbeee367896859197",
+      "source_frames": [
+        1223,
+        2111
+      ],
+      "elapsed_seconds": [
+        60,
+        105
+      ],
+      "packet_count": 889,
+      "size_bytes": 75049,
+      "sha256": "4621276dde11707f9707d272c1b0bd3bee47d0f91a6ea0466ab3cfe75ca722ea"
+    },
+    {
+      "file": "query-flood.pcap",
+      "protocol": "modbus",
+      "role": "positive",
+      "source_member": "captures1_v2/modbusQueryFlooding/eth2dump-modbusQueryFlooding1m-0,5h_1.pcap",
+      "source_sha256": "d9e883914a257d0e56ac0a3ee32da1458b841eb6952df00304762c41f37f3782",
+      "source_frames": [
+        8177,
+        12903
+      ],
+      "elapsed_seconds": [
+        305,
+        311
+      ],
+      "packet_count": 4727,
+      "size_bytes": 373414,
+      "sha256": "33d75c36ea93a149dee0f22e061c28d089c6cd3a9cf6c3bf8d68866cde3f7a57"
+    },
+    {
+      "file": "holdout-replication.pcap",
+      "protocol": "modbus",
+      "role": "benign_holdout",
+      "source_member": "captures1_v2/clean/eth2dump-clean-6h_1.pcap",
+      "source_sha256": "e4f06d015ec1fa6573deecd21fb9cda2bfb6df936c6b77fd0a7f43d02a91150c",
+      "source_frames": [
+        1177,
+        1791
+      ],
+      "elapsed_seconds": [
+        60,
+        90
+      ],
+      "packet_count": 615,
+      "size_bytes": 52084,
+      "sha256": "d7df8d2642e27767c97f3eedb76c10fcf7fbf1a00649f54cde9ef093ec7759bc"
+    },
+    {
+      "file": "query-flood-replication.pcap",
+      "protocol": "modbus",
+      "role": "positive",
+      "source_member": "captures1_v2/modbusQuery2Flooding/eth2dump-modbusQuery2Flooding5m-0,5h_1.pcap",
+      "source_sha256": "b827e81287d98b47d28befb4735b1d9400fa6b771e298c851ab79a4b09f15b03",
+      "source_frames": [
+        26252,
+        29752
+      ],
+      "elapsed_seconds": [
+        330,
+        334
+      ],
+      "packet_count": 3501,
+      "size_bytes": 279550,
+      "sha256": "40c8048e92aa30d80e2a5592433111c2103bff6c5cae56a2685cf1136874a813"
+    }
+  ]
+}

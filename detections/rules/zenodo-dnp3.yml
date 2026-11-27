@@ -1,0 +1,6 @@
+# GridScope lab approvals. The study's paired flows mark the HMI at 192.168.1.2
+# as the normal master. Permit that HMI to poll and issue controls in this profile.
+# The documented testbed also carries DNP3 on TCP/20001.
+dnp3:
+  masters: [192.168.1.2]
+  writers: [192.168.1.2]

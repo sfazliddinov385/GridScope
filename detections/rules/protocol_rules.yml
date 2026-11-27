@@ -1,0 +1,38 @@
+# Scope approvals and numeric limits are defined in the selected site profile.
+# ATT&CK maps unauthorized command messages to T1692.001 (formerly T0855).
+MB-UNKNOWN-MASTER:
+  protocol: modbus
+  condition: unapproved_master
+  technique: T0848
+  severity: medium
+MB-UNAUTHORIZED-WRITE:
+  protocol: modbus
+  functions: [5, 6, 15, 16]
+  condition: unapproved_writer
+  technique: T1692.001
+  severity: high
+MB-SETPOINT-RANGE:
+  protocol: modbus
+  functions: [6, 16]
+  condition: outside_register_limit
+  technique: T0836
+  severity: high
+MB-DEVICE-ID:
+  protocol: modbus
+  functions: [43]
+  mei: 14
+  condition: unapproved_master
+  technique: T0888
+  severity: medium
+DNP3-UNKNOWN-MASTER:
+  protocol: dnp3
+  condition: unapproved_master
+  technique: T0848
+  severity: medium
+DNP3-UNAUTHORIZED-CONTROL:
+  protocol: dnp3
+  # Write, select, operate, direct operates, restarts, application stop, unsolicited event control.
+  functions: [2, 3, 4, 5, 6, 13, 14, 18, 20, 21]
+  condition: unapproved_writer
+  technique: T1692.001
+  severity: high

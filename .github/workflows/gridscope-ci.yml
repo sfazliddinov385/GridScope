@@ -1,19 +1,49 @@
-name: GridScope topology
+name: GridScope checks
 on: [push, pull_request, workflow_dispatch]
 permissions:
   contents: read
 jobs:
-  topology:
+  validate:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
           cache: pip
-      - run: python -m pip install -r requirements.txt
-      - name: Validate all modeled milestones
+      - name: Install offline packet reader and Python packages
+        run: |
+          sudo apt-get update -qq
+          sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends tshark
+          python -m pip install -r requirements.txt
+      - name: Validate modeled topology
         run: python scripts/validate_topology.py
-      - name: Test coverage and segmentation policy
+      - name: Test policy, packet analysis, and evidence integrity
         run: python -m pytest -q
+      - name: Replay published research captures
+        run: python -m scripts.run_phase2 --locker .gridscope/evidence --report .gridscope/phase2.json
+      - name: Export and verify the cold-restart evidence
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from scripts.evidence_locker import export_case, verify_export
+
+          root = Path(".gridscope")
+          report = json.loads((root / "phase2.json").read_text())
+          capture = next(c for c in report["captures"] if c["id"] == "dnp3/dnp3-cold-restart.pcap")
+          case = next(c for c in capture["cases"] if c["rule_id"] == "DNP3-UNAUTHORIZED-CONTROL")
+          directory = export_case(root / "evidence", case["case_id"], root / "cold-restart")
+          verify_export(directory, case["case_id"])
+          print("Verified exported case", case["case_id"])
+          PY
+      - name: Save measured outcomes
+        if: always() && hashFiles('.gridscope/phase2.json') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: gridscope-replay-report
+          path: |
+            .gridscope/phase2.json
+            .gridscope/cold-restart/
+          include-hidden-files: true

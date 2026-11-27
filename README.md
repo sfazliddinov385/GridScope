@@ -1,10 +1,55 @@
 # GridScope
 
-GridScope checks whether a fictional power-grid network has monitoring where its design calls for it. Phase 1 reads a YAML topology, checks access paths, and names the sensor that can see each declared connection. A change that creates a blind spot or an unbrokered path from Corporate IT into an electronic security perimeter (ESP) fails the check.
+GridScope checks whether a fictional power-grid network has monitoring where its design calls for it. Phase 1 reads a YAML topology, checks access paths, and names the sensor that can see each declared connection. A change that creates a blind spot or an unbrokered path from Corporate IT into an electronic security perimeter (ESP) fails the check. Phase 2 replays Modbus and DNP3 testbed captures, checks activity against protocol rules and a learned baseline, and retains the frames that support each finding.
 
-## Try it on Windows
+## Replay the research captures
 
-From the repository root, run these PowerShell commands with Python 3.11 or later. If your working Python is in Anaconda, use `& "$env:USERPROFILE\anaconda3\python.exe" -m venv .venv` for the first command.
+Use 64-bit Python 3.11 or 3.12 and install Wireshark with its TShark component. The reader opens the checked-in PCAP slices offline. From the repository root in PowerShell, create the environment once and run the benchmark.
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m scripts.run_phase2 --report .gridscope\phase2.json
+.\.venv\Scripts\python.exe -m pytest -q
+```
+
+The [replay manifest](detections/manifest.yml) declares the training, held-out benign and labeled positive captures. Before decoding, GridScope verifies each slice's SHA-256 and rejects repeated capture bytes or overlapping frame ranges from the same original file. The protocol rules use a fixed testbed-specific master and write/control policy. A rule match identifies the contributing frame numbers. Authorization is a property of the policy in this demonstration. [Dataset authors, terms and source records](ATTRIBUTION.md)
+
+GridScope fits a separate Isolation Forest to each protocol's benign training data. It scores complete, nonempty one-second windows, reports every raw outlier, and confirms a forest alert after two adjacent outliers. The threshold is the 99th percentile of training scores. A separate rate rule confirms a burst when one source-destination pair exceeds twice the maximum observed benign request rate for two consecutive windows. Protocol rules can alert on the first command.
+
+### What the replay caught
+
+| Held-out captures | Protocol rules | Isolation Forest | Sustained rate rule |
+| --- | --- | --- | --- |
+| Two nominal Modbus recordings and one normal DNP3 window | 0 matches | 0 outliers in 99 scored windows | 0 alerts |
+| Coimbra query flood with register writes | Flagged all 381 write requests from the unapproved master | 0 of 4 windows flagged | Confirmed in 3 windows |
+| Coimbra Query2 flood with reads | Flagged 286 reads from the unapproved master. Four reads from the approved master passed. | 0 of 2 windows flagged | Confirmed in 1 window |
+| DNP3 cold restart and disable-unsolicited commands | Flagged frame 1 in each capture. The reply in frame 2 passed. | Captures too short to score | Captures too short to score |
+
+The forest missed both floods. After the first miss, the sustained rate check was added and evaluated on a separately selected Query2 recording and a previously unused benign recording. The new recording and its time window were chosen before scoring. These results describe the included testbed samples. The JSON report counts rule matches separately from unique frames because one request can match multiple rules.
+
+The reader uses TShark for Modbus/TCP on port 502 and DNP3, including the publisher's additional TCP port 20001. It preserves the contributing frame numbers when a response spans several records. Some valid DNP3 response envelopes contain an object variation TShark cannot interpret. GridScope marks the object payload as opaque and uses the verified response header for traffic counts.
+
+### Inspect an alert
+
+The replay stores the source digest, detector metadata, exact frame indices, extracted packets and their SHA-256 in a local SQLite locker. This example exports the unauthorized DNP3 cold-restart command and verifies the exported bytes against its case ID.
+
+```powershell
+$py = '.\.venv\Scripts\python.exe'
+$report = Get-Content .gridscope\phase2.json -Raw | ConvertFrom-Json
+$capture = $report.captures | Where-Object id -eq 'dnp3/dnp3-cold-restart.pcap'
+$case = ($capture.cases | Where-Object rule_id -eq 'DNP3-UNAUTHORIZED-CONTROL').case_id
+& $py scripts\evidence_locker.py export .gridscope\evidence $case ".gridscope\exports\$case"
+& $py scripts\evidence_locker.py verify-export ".gridscope\exports\$case" $case
+```
+
+Open the exported capture in Wireshark and use `manifest.json` to locate the corresponding original frames. Cases start open. Closing a case records the reviewer, disposition and action. The packet evidence stays available. To detect a whole-locker rollback, retain a trusted checkpoint outside the locker and supply it to `verify --checkpoint`. Re-pin after new cases or evaluations to protect the latest state.
+
+Each successful GitHub Actions run publishes the measured JSON report and a verified cold-restart evidence export in the `gridscope-replay-report` artifact. [Workflow runs](https://github.com/sfazliddinov385/GridScope/actions/workflows/gridscope-ci.yml)
+
+## Run the topology check on Windows
+
+From the repository root, run these PowerShell commands with Python 3.11 or 3.12. If your working Python is in Anaconda, use `& "$env:USERPROFILE\anaconda3\python.exe" -m venv .venv` for the first command.
 
 ```powershell
 python -m venv .venv
@@ -55,4 +100,4 @@ This lab models one high-impact control center and one medium-impact substation 
 
 SCI takes the earliest milestone of the categories it supports. A same-site internal connection is due when both endpoints are in scope. The office-to-broker and control-center-to-station feeds are extra lab coverage, counted from the first applicable endpoint and identified as `additional_lab_boundary` in JSON. Segmentation and the inventory of reviewed connections are checked at every milestone. [NERC implementation FAQ](https://www.nerc.com/globalassets/standards/projects/2025-02/formal-posting-2/project-2025-02-faq_february-2026_clean_022426.pdf)
 
-The [reviewed policy](topology/policies/phase1.yml) holds the access broker, collection years, and expected communications. The [schema](topology/policies/topology.schema.yml) defines the topology format. Phase 1 runs entirely from these files. Packet replay with published research-testbed captures is planned for Phase 2.
+The [reviewed policy](topology/policies/phase1.yml) holds the access broker, collection years, and expected communications. The [schema](topology/policies/topology.schema.yml) defines the topology format. Phase 1 runs entirely from these files.

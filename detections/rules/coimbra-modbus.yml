@@ -1,0 +1,6 @@
+# Coimbra substation lab profile. Nominal testbed captures show FC03 polling from this master.
+# GridScope's read-only approval applies to this fixture set. The publisher labels the separate
+# capture as a query flood. No production permissions or live equipment are inferred.
+modbus:
+  masters: [172.27.224.70]
+  writers: []

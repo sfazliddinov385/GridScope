@@ -1,0 +1,207 @@
+{
+  "dataset": "DNP3 Intrusion Detection Dataset (v1, 2022)",
+  "authors": [
+    "Panagiotis Radoglou-Grammatikis",
+    "Vasiliki Kelli",
+    "Thomas Lagkas",
+    "Vasileios Argyriou",
+    "Panagiotis Sarigiannidis"
+  ],
+  "record_url": "https://zenodo.org/records/7348493",
+  "doi": "10.21227/s7h0-b081",
+  "license": "CC BY 4.0",
+  "license_url": "https://creativecommons.org/licenses/by/4.0/",
+  "archive": "DNP3_Intrusion_Detection_Dataset_Final.7z",
+  "archive_bytes": 194407140,
+  "archive_md5": "880a3e13cef99706e671a47f767b224d",
+  "archive_sha256": "ea27c6c4b044fcee6e25cd8a68dd2a08f64acd39f2938af77723646aee5bf5a9",
+  "attribution_papers": [
+    "https://doi.org/10.1109/DCOSS54816.2022.00041",
+    "https://doi.org/10.1109/CSR54599.2022.9850291",
+    "https://doi.org/10.1145/3407023.3409314"
+  ],
+  "extraction": "Preserve the classic PCAP global header. Copy the original 16-byte record header and captured bytes for each listed 1-based frame in order. No packets were generated or altered.",
+  "scope": "Research testbed. NORMAL labels are on flows captured at the legitimate master during experiment days. Positive slices are commands recorded at the experiment-designated alternate master. The files only represent these windows.",
+  "fixtures": [
+    {
+      "file": "dnp3-normal-train.pcap",
+      "role": "train",
+      "protocol": "dnp3",
+      "publisher_label": "NORMAL",
+      "source_member": "20200514_DNP3_Disable_Unsolicited_Messages_Attack/DNP3 PCAP Files/20200514_DNP3_Disable_Unsolicited_Messages_Attack_UOWM_DNP3_Dataset_Master.pcap",
+      "source_sha256": "8ae3e4f194e8fb340b1821144ce4e2852fc054d33a8a15463242eeb1217b9dc5",
+      "source_frames": [
+        2509,
+        4020
+      ],
+      "sha256": "047199ba58b43a3f86b8f4542dca5626cc561ab328edcedce430a325b24f06ec",
+      "packets": 1512,
+      "first_epoch": 1589488500.813729,
+      "last_epoch": 1589488679.217479,
+      "bytes": 161328,
+      "application_function_counts": {
+        "1": 744,
+        "129": 744
+      },
+      "labels": {
+        "member": "20200514_DNP3_Disable_Unsolicited_Messages_Attack/CSV Files/120_timeout/DNP3_Flows_Labeled/20200514_Disable_Unsolicited_Messages_Attack_UOWM_DNP3_Dataset_Master.pcapDNP3_FLOWLABELED.csv",
+        "sha256": "9ee1fb06783a894b5cc81becfc715ad43a24756910bb32f2cfd061bf5beee46a",
+        "csv_line_ranges": [
+          [
+            18,
+            33
+          ]
+        ],
+        "unit": "120-second DNP3 flow, bidirectional TCP four-tuple",
+        "timestamp_interpretation": "Europe/Athens, matching capture epoch in these two May 2020 sessions",
+        "min_seconds_after_flow_start": 0.012893,
+        "max_seconds_after_flow_start": 119.051052,
+        "method": "For each retained packet, match both directions of the TCP four-tuple and the latest publisher flow timestamp at or before its capture time. All matched labels agree with publisher_label."
+      },
+      "selection": "All original packet records, including continuation records, in a predetermined 180-second interval starting 300 whole seconds after the floor of the first application packet timestamp in the master capture."
+    },
+    {
+      "file": "dnp3-normal-holdout.pcap",
+      "role": "benign_test",
+      "protocol": "dnp3",
+      "publisher_label": "NORMAL",
+      "source_member": "20200515_DNP3_Cold_Restart_Attack/DNP3 PCAP Files/20200515_DNP3_Cold_Restart_Attack_UOWM_DNP3_Dataset_Master.pcap",
+      "source_sha256": "dc6c8fda638b9e7124a0f8805cedc35cfcbf4dd91adf6ea2e78a7a4bdf2d742c",
+      "source_frames": [
+        4537,
+        5040
+      ],
+      "sha256": "b0d9d00b451c24c95498593d620e500579d174b54d2bdc20b533dcc2cf743c6d",
+      "packets": 504,
+      "first_epoch": 1589556540.32814,
+      "last_epoch": 1589556598.376779,
+      "bytes": 53792,
+      "application_function_counts": {
+        "1": 248,
+        "129": 248
+      },
+      "labels": {
+        "member": "20200515_DNP3_Cold_Restart_Attack/CSV Files/120_timeout/LABELED/DNP3_parser_Labeled/20200515_DNP3_Cold_Restart_Attack_UOWM_DNP3_Dataset_Master.pcapDNP3_FLOWLABELED.csv",
+        "sha256": "9e698f3ad26eaea6f5a02515e0f9f80124268d38314bb4e3797dc836d5681fa9",
+        "csv_line_ranges": [
+          [
+            34,
+            41
+          ]
+        ],
+        "unit": "120-second DNP3 flow, bidirectional TCP four-tuple",
+        "timestamp_interpretation": "Europe/Athens, matching capture epoch in these two May 2020 sessions",
+        "min_seconds_after_flow_start": 60.32814,
+        "max_seconds_after_flow_start": 118.376779,
+        "method": "For each retained packet, match both directions of the TCP four-tuple and the latest publisher flow timestamp at or before its capture time. All matched labels agree with publisher_label."
+      },
+      "selection": "All original packet records, including continuation records, in a predetermined 60-second interval starting 540 whole seconds after the floor of the first application packet timestamp in the master capture."
+    },
+    {
+      "file": "dnp3-cold-restart.pcap",
+      "role": "positive",
+      "protocol": "dnp3",
+      "publisher_label": "COLD_RESTART",
+      "source_member": "20200515_DNP3_Cold_Restart_Attack/DNP3 PCAP Files/20200515_DNP3_Cold_Restart_Attack_UOWM_DNP3_Dataset_Attacker_01.pcap",
+      "source_sha256": "f1a400b0b7b4abac9dddce5b5be0feb31ccb5c7c041ba1e6579efc7a228a9418",
+      "source_ranges": [
+        [
+          241,
+          241
+        ],
+        [
+          250,
+          250
+        ]
+      ],
+      "sha256": "5485792508bbbcb4e315e38ffa07cdafecd9624a9c772488d8bf5498ee869320",
+      "packets": 2,
+      "first_epoch": 1589556029.940802,
+      "last_epoch": 1589556029.941598,
+      "bytes": 220,
+      "application_function_counts": {
+        "13": 1,
+        "129": 1
+      },
+      "labels": {
+        "member": "20200515_DNP3_Cold_Restart_Attack/CSV Files/120_timeout/LABELED/DNP3_parser_Labeled/20200515_DNP3_Cold_Restart_Attack_UOWM_DNP3_Dataset_Attacker_01.pcapDNP3_FLOWLABELED.csv",
+        "sha256": "4a78776890e49bea5e63fdb4f21cc24df8a4e465fd19fcdb05d061b579329a04",
+        "csv_line_ranges": [
+          [
+            2,
+            2
+          ]
+        ],
+        "unit": "120-second DNP3 flow, bidirectional TCP four-tuple",
+        "timestamp_interpretation": "Europe/Athens, matching capture epoch in these two May 2020 sessions",
+        "min_seconds_after_flow_start": 28.940802,
+        "max_seconds_after_flow_start": 28.941598,
+        "method": "For each retained packet, match both directions of the TCP four-tuple and the latest publisher flow timestamp at or before its capture time. All matched labels agree with publisher_label."
+      },
+      "command_frames": [
+        {
+          "slice_frame": 1,
+          "source_frame": 241,
+          "function": 13,
+          "source": "192.168.1.1",
+          "target": "192.168.1.5",
+          "port": 20001
+        }
+      ],
+      "selection": "First recorded scenario command and subsequent response on its original TCP connection. The flow label describes both packets; only frame 1 is a control request."
+    },
+    {
+      "file": "dnp3-disable-unsolicited.pcap",
+      "role": "positive",
+      "protocol": "dnp3",
+      "publisher_label": "DISABLE_UNSOLICITED",
+      "source_member": "20200514_DNP3_Disable_Unsolicited_Messages_Attack/DNP3 PCAP Files/20200514_DNP3_Disable_Unsolicited_Messages_Attack_UOWM_DNP3_Dataset_Attacker_01.pcap",
+      "source_sha256": "0e557e438ef0eb1bc8e15a6a2db061702ca5377224b443677c53073812716133",
+      "source_ranges": [
+        [
+          49,
+          49
+        ],
+        [
+          57,
+          57
+        ]
+      ],
+      "sha256": "43f334fea846d140e5163ad5b0ff981ef1266283f4620d7b40bfb658db22af20",
+      "packets": 2,
+      "first_epoch": 1589488206.564888,
+      "last_epoch": 1589488206.565519,
+      "bytes": 229,
+      "application_function_counts": {
+        "21": 1,
+        "129": 1
+      },
+      "labels": {
+        "member": "20200514_DNP3_Disable_Unsolicited_Messages_Attack/CSV Files/120_timeout/DNP3_Flows_Labeled/20200514_Disable_Unsolicited_Messages_Attack_UOWM_DNP3_Dataset_Attacker_01.pcapDNP3_FLOWLABELED.csv",
+        "sha256": "fa745b55e0fc679c3aab5aa780a7d57f64ca16bab853f78a1b2a829673b8b577",
+        "csv_line_ranges": [
+          [
+            3,
+            3
+          ]
+        ],
+        "unit": "120-second DNP3 flow, bidirectional TCP four-tuple",
+        "timestamp_interpretation": "Europe/Athens, matching capture epoch in these two May 2020 sessions",
+        "min_seconds_after_flow_start": 6.564888,
+        "max_seconds_after_flow_start": 6.565519,
+        "method": "For each retained packet, match both directions of the TCP four-tuple and the latest publisher flow timestamp at or before its capture time. All matched labels agree with publisher_label."
+      },
+      "command_frames": [
+        {
+          "slice_frame": 1,
+          "source_frame": 49,
+          "function": 21,
+          "source": "192.168.1.1",
+          "target": "192.168.1.3",
+          "port": 20001
+        }
+      ],
+      "selection": "First recorded scenario command and subsequent response on its original TCP connection. The flow label describes both packets; only frame 1 is a control request."
+    }
+  ]
+}
