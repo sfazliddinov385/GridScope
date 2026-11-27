@@ -1,0 +1,76 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+type: object
+additionalProperties: false
+required: [version, assets, observation_points, sensors, links]
+properties:
+  version: {type: integer, const: 1}
+  assets:
+    type: object
+    minProperties: 1
+    propertyNames: {$ref: '#/$defs/id'}
+    additionalProperties: {$ref: '#/$defs/asset'}
+  observation_points:
+    type: object
+    minProperties: 1
+    propertyNames: {$ref: '#/$defs/id'}
+    additionalProperties: {$ref: '#/$defs/point'}
+  sensors:
+    type: object
+    propertyNames: {$ref: '#/$defs/id'}
+    additionalProperties: {$ref: '#/$defs/sensor'}
+  links:
+    type: object
+    minProperties: 1
+    propertyNames: {$ref: '#/$defs/id'}
+    additionalProperties: {$ref: '#/$defs/link'}
+
+$defs:
+  id: {type: string, pattern: '^[a-z][a-z0-9-]*$'}
+  asset:
+    type: object
+    additionalProperties: false
+    required: [site, category, esp]
+    properties:
+      site: {enum: [corporate, control_center, substation]}
+      category: {enum: [IT, BCS, PCA, EACMS, PACS, SCI]}
+      esp: {type: boolean}
+      host: {$ref: '#/$defs/id'}
+      supports:
+        type: array
+        minItems: 1
+        uniqueItems: true
+        items: {enum: [BCS, PCA, EACMS, PACS]}
+    if: {properties: {category: {const: SCI}}}
+    then: {required: [supports], not: {required: [host]}}
+    else: {not: {required: [supports]}}
+  point:
+    type: object
+    additionalProperties: false
+    required: [medium]
+    properties:
+      medium: {enum: [physical, virtual]}
+      host: {$ref: '#/$defs/id'}
+    if: {properties: {medium: {const: virtual}}}
+    then: {required: [host]}
+    else: {not: {required: [host]}}
+  sensor:
+    type: object
+    additionalProperties: false
+    required: [type, enabled]
+    properties:
+      type: {enum: [physical_tap, span, virtual_tap, host_telemetry]}
+      point: {$ref: '#/$defs/id'}
+      asset: {$ref: '#/$defs/id'}
+      enabled: {type: boolean}
+    if: {properties: {type: {const: host_telemetry}}}
+    then: {required: [asset], not: {required: [point]}}
+    else: {required: [point], not: {required: [asset]}}
+  link:
+    type: object
+    additionalProperties: false
+    required: [source, target, point, rationale]
+    properties:
+      source: {$ref: '#/$defs/id'}
+      target: {$ref: '#/$defs/id'}
+      point: {$ref: '#/$defs/id'}
+      rationale: {type: string, pattern: '\S'}

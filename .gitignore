@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.env
+.env.*
+*.pcap
+*.pcapng
+!tests/fixtures/**/*.pcap
+!tests/fixtures/**/*.pcapng

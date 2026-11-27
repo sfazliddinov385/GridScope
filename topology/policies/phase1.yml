@@ -1,0 +1,23 @@
+# Reviewed policy for this lab. The topology input cannot grant broker status.
+approved_brokers: [cc-access]
+# The control center contains high-impact BCS. The station models medium impact with ERC.
+# SCI inherits the earliest milestone among the categories it supports.
+collection_years:
+  control_center: {BCS: 2028, PCA: 2028, EACMS: 2029, PACS: 2029}
+  substation:     {BCS: 2030, PCA: 2030, EACMS: 2031, PACS: 2031}
+
+# Preserve these reviewed communications if an edited topology drops a link.
+# Additional links are evaluated automatically.
+required_flows:
+  - [office-pc, cc-access]
+  - [cc-access, cc-engineer]
+  - [cc-hmi, sub-rtu]
+  - [cc-hmi, cc-historian]
+  - [cc-engineer, cc-ot-hv]
+  - [cc-access, cc-auth]
+  - [cc-badge, cc-auth]
+  - [cc-access, cc-access-hv]
+  - [sub-rtu, sub-plc]
+  - [sub-engineer, sub-plc]
+  - [sub-badge, sub-gateway]
+  - [sub-admin, sub-access-hv]

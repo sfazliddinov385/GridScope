@@ -1,0 +1,103 @@
+# All sites, assets, connections, and sensors describe a fictional lab.
+version: 1
+assets:
+  office-pc:      {site: corporate,      category: IT,    esp: false}
+  cc-access:      {site: control_center, category: EACMS, esp: false}
+  cc-auth:        {site: control_center, category: EACMS, esp: false, host: cc-access-hv}
+  cc-badge:       {site: control_center, category: PACS,  esp: false, host: cc-access-hv}
+  cc-access-hv:   {site: control_center, category: SCI,   esp: false, supports: [EACMS, PACS]}
+  cc-hmi:         {site: control_center, category: BCS,   esp: true,  host: cc-ot-hv}
+  cc-historian:   {site: control_center, category: PCA,   esp: true,  host: cc-ot-hv}
+  cc-ot-hv:       {site: control_center, category: SCI,   esp: true,  supports: [BCS, PCA]}
+  cc-engineer:    {site: control_center, category: PCA,   esp: true}
+  sub-rtu:        {site: substation,     category: BCS,   esp: true}
+  sub-plc:        {site: substation,     category: BCS,   esp: true}
+  sub-engineer:   {site: substation,     category: PCA,   esp: true}
+  sub-gateway:    {site: substation,     category: EACMS, esp: false, host: sub-access-hv}
+  sub-badge:      {site: substation,     category: PACS,  esp: false, host: sub-access-hv}
+  sub-access-hv:  {site: substation,     category: SCI,   esp: false, supports: [EACMS, PACS]}
+  sub-admin:      {site: substation,     category: EACMS, esp: false}
+
+# Each point is a specific mirrored physical segment or a host-local virtual switch.
+observation_points:
+  cc-access-span:   {medium: physical}
+  cc-ot-span:       {medium: physical}
+  cc-wan-tap:       {medium: physical}
+  sub-ot-tap:       {medium: physical}
+  sub-access-span:  {medium: physical}
+  cc-ot-vswitch:    {medium: virtual, host: cc-ot-hv}
+  cc-access-vswitch: {medium: virtual, host: cc-access-hv}
+  sub-access-vswitch: {medium: virtual, host: sub-access-hv}
+
+sensors:
+  cc-access-mirror:   {type: span,         point: cc-access-span,    enabled: true}
+  cc-ot-mirror:       {type: span,         point: cc-ot-span,        enabled: true}
+  cc-wan-sensor:      {type: physical_tap, point: cc-wan-tap,        enabled: true}
+  sub-ot-sensor:      {type: physical_tap, point: sub-ot-tap,        enabled: true}
+  sub-access-mirror:  {type: span,         point: sub-access-span,   enabled: true}
+  cc-ot-vtap:         {type: virtual_tap,  point: cc-ot-vswitch,     enabled: true}
+  cc-access-vtap:     {type: virtual_tap,  point: cc-access-vswitch, enabled: true}
+  sub-access-vtap:    {type: virtual_tap,  point: sub-access-vswitch, enabled: true}
+
+# Arrows represent initiated communication. Each rationale explains why the feed matters.
+links:
+  office-session:
+    source: office-pc
+    target: cc-access
+    point: cc-access-span
+    rationale: Observe office sessions entering the approved control-center access broker.
+  mediated-maintenance:
+    source: cc-access
+    target: cc-engineer
+    point: cc-ot-span
+    rationale: Record brokered maintenance sessions reaching the protected engineering workstation.
+  control-poll:
+    source: cc-hmi
+    target: sub-rtu
+    point: cc-wan-tap
+    rationale: Observe control-center polling of the remote station.
+  history-feed:
+    source: cc-hmi
+    target: cc-historian
+    point: cc-ot-vswitch
+    rationale: Capture operator-to-historian traffic that stays inside the OT hypervisor.
+  cc-host-health:
+    source: cc-engineer
+    target: cc-ot-hv
+    point: cc-ot-span
+    rationale: Track management access to the host running the HMI.
+  access-auth:
+    source: cc-access
+    target: cc-auth
+    point: cc-access-span
+    rationale: Observe the broker asking the identity service to authorize a session.
+  badge-auth:
+    source: cc-badge
+    target: cc-auth
+    point: cc-access-vswitch
+    rationale: Observe identity requests from the badge server on the shared access host.
+  access-host-admin:
+    source: cc-access
+    target: cc-access-hv
+    point: cc-access-span
+    rationale: Track management sessions to shared infrastructure outside the ESP.
+  station-poll:
+    source: sub-rtu
+    target: sub-plc
+    point: sub-ot-tap
+    rationale: Observe station-local control messages exchanged between field devices.
+  station-service:
+    source: sub-engineer
+    target: sub-plc
+    point: sub-ot-tap
+    rationale: Observe engineering changes reaching the station controller.
+  station-badge-auth:
+    source: sub-badge
+    target: sub-gateway
+    point: sub-access-vswitch
+    rationale: Observe local badge authorization traffic within the station access host.
+  station-host-admin:
+    source: sub-admin
+    target: sub-access-hv
+    point: sub-access-span
+    rationale: Record administrative sessions to the station access hypervisor.
