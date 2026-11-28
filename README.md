@@ -10,15 +10,15 @@ The reference network has **12 of 12** declared feeds covered. The replay detect
 
 ```mermaid
 flowchart TD
-    topology["Modeled assets, feeds and sensors"] --> graph["Topology and segmentation checks"]
+    topology["Modeled assets, feeds and sensors"] --> topologyChecks["Topology and segmentation checks"]
     pcap["Published Modbus and DNP3 captures"] --> replay["Protocol rules and behavioral baseline"]
     replay --> locker["Packet evidence and SHA-256 manifests"]
     locker --> privacy["Local privacy check"]
     privacy --> ai["Ollama or Cloudflare advisory review"]
-    graph -->|Blind spot| ai
+    topologyChecks -->|Blind spot| ai
     ai -->|Proposed repair| referee["Graph referee and replay tests"]
     referee --> draft["Draft pull request for human review"]
-    graph --> pages["Validated GitHub Pages dashboard"]
+    topologyChecks --> pages["Validated GitHub Pages dashboard"]
     replay --> pages
 ```
 
