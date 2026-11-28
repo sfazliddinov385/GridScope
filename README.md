@@ -28,6 +28,8 @@ Cloud setup uses the Actions secret `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOU
 
 The [recorded drill](https://github.com/sfazliddinov385/GridScope/actions/runs/46108034869) disabled the tap on the control-center virtual switch. The historian feed lost coverage. Cloudflare produced a [cold-restart brief](docs/evidence/cloudflare-cold-restart.json) and a [repair receipt](docs/evidence/cloudflare-sensor-repair.json). The [referee run](https://github.com/sfazliddinov385/GridScope/actions/runs/46108092714/job/140865268875) restored 12 of 12 monitored connections and passed all 136 tests present during the drill. The [candidate commit](https://github.com/sfazliddinov385/GridScope/commit/443a9755ee2b37f82d88767578e82aba1559a766) changed one sensor flag. The original run retains its failure as evidence.
 
+The [Phase 3 gateway evidence](docs/evidence/cloudflare-gateway-controls.json) records the live test of the Financial Information DLP policy in both directions, a cache miss followed by a hit for an identical prompt, and the request that exceeded the configured rate limit. To repeat the cache and rate-limit checks, run [Verify gateway cache and rate limit](.github/workflows/gateway-proof.yml) from GitHub Actions. It uses short synthetic prompts and records whether a new request succeeds after the rate window resets.
+
 ## Replay the research captures
 
 Use 64-bit Python 3.11 or 3.12 and install Wireshark with its TShark component. The reader opens the checked-in PCAP slices offline. From the repository root in PowerShell, create the environment once and run the benchmark.

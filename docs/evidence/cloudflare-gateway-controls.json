@@ -1,0 +1,53 @@
+{
+  "schema_version": 1,
+  "gateway": "gridscope",
+  "dlp": {
+    "run": "https://github.com/sfazliddinov385/GridScope/actions/runs/46110243283/job/140875641843",
+    "observed_at": "2026-11-28T05:18:06.5082193Z",
+    "policy": "gridscope-block-sensitive-requests",
+    "test_data": "Public Stripe sandbox Visa number",
+    "control_http": 200,
+    "request": {
+      "http": 424,
+      "action": "BLOCK",
+      "direction": "REQUEST",
+      "matched_policy": true,
+      "tokens_in": 0,
+      "tokens_out": 0
+    },
+    "response": {
+      "http": 424,
+      "action": "BLOCK",
+      "direction": "RESPONSE",
+      "matched_policy": true,
+      "returned_test_number": false
+    }
+  },
+  "gateway_controls": {
+    "run": "https://github.com/sfazliddinov385/GridScope/actions/runs/46111217990/job/140876015698",
+    "observed_at": "2026-11-28T05:22:05.7730451Z",
+    "checked_commit": "ec266239aaf7f21fbb0d43b79c7cc0c259c36f71",
+    "settings_status": "verified",
+    "dlp_blocking": true,
+    "cache_ttl_seconds": 60,
+    "identical_request_cache_status": [
+      "MISS",
+      "HIT"
+    ],
+    "rate_limit_requests": 5,
+    "rate_window_seconds": 60,
+    "rate_probe_http": [
+      200,
+      200,
+      200,
+      200,
+      200,
+      429
+    ],
+    "rate_probe_seconds": 2.29,
+    "gateway_rate_error_codes": [
+      "2003"
+    ],
+    "recovery_http": 200
+  }
+}
