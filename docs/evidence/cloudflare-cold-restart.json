@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "utc": "2026-11-28T04:34:08.772876+00:00",
+  "backend": "cloudflare",
+  "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+  "request_count": 1,
+  "transport": "Cloudflare AI Gateway",
+  "finish_reason": "stop",
+  "cache_status": "MISS",
+  "rule_id": "DNP3-UNAUTHORIZED-CONTROL",
+  "case_id": "69ad6c1b5d388b643fa6c6fb80cb07194ffeb2e731a02c739b6580794ce2e3a0",
+  "first_frame": 1,
+  "matched_frames": 1,
+  "brief": {
+    "attack_ics_techniques": [
+      "T1692.001"
+    ],
+    "severity": "high",
+    "affected_cip_scope": "ESP",
+    "operational_impact": "An unapproved command may affect device operation. The physical outcome is unverified.",
+    "recommended_operator_action": "Compare the recorded source and command with approved operator activity.",
+    "escalation_required_cip008": true,
+    "evidence_sha256": "1b892533f123d3f235245c569b42584580ab372fd1ccd1884838581e2a468e67"
+  }
+}

@@ -26,6 +26,8 @@ The [advisory workflow](.github/workflows/gridscope-copilot.yml) skips successfu
 
 Cloud setup uses the Actions secret `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_GATEWAY_ID` as Actions variables or secrets. Requests use a Cloudflare-hosted Workers AI model at temperature zero. Each call has an input ceiling and an output budget. A truncated or invalid answer fails closed. The gateway settings receipt records whether the API confirmed blocking DLP, caching and rate limiting. Reading those settings requires AI Gateway Read in addition to inference access. An unavailable setting is reported explicitly. Automatic draft creation requires the repository's Actions setting allowing GitHub Actions to create pull requests.
 
+The [recorded drill](https://github.com/sfazliddinov385/GridScope/actions/runs/46108034869) disabled the tap on the control-center virtual switch. The historian feed lost coverage. Cloudflare produced a [cold-restart brief](docs/evidence/cloudflare-cold-restart.json) and a [repair receipt](docs/evidence/cloudflare-sensor-repair.json). The [referee run](https://github.com/sfazliddinov385/GridScope/actions/runs/46108092714/job/140865268875) restored 12 of 12 monitored connections and passed all 136 tests present during the drill. The [candidate commit](https://github.com/sfazliddinov385/GridScope/commit/443a9755ee2b37f82d88767578e82aba1559a766) changed one sensor flag. The original run retains its failure as evidence.
+
 ## Replay the research captures
 
 Use 64-bit Python 3.11 or 3.12 and install Wireshark with its TShark component. The reader opens the checked-in PCAP slices offline. From the repository root in PowerShell, create the environment once and run the benchmark.

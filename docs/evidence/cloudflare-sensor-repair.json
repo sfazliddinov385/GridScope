@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "utc": "2026-11-28T04:34:12.433835+00:00",
+  "backend": "cloudflare",
+  "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+  "request_count": 1,
+  "transport": "Cloudflare AI Gateway",
+  "finish_reason": "stop",
+  "cache_status": "MISS",
+  "outcome": "verified_candidate",
+  "before": 11,
+  "after": 12,
+  "in_scope": 12,
+  "repairs": [
+    {
+      "scope": "ESP",
+      "sensor_type": "virtual_tap",
+      "confidence": "high"
+    }
+  ]
+}
