@@ -35,7 +35,7 @@ sensors:
   cc-wan-sensor:      {type: physical_tap, point: cc-wan-tap,        enabled: true}
   sub-ot-sensor:      {type: physical_tap, point: sub-ot-tap,        enabled: true}
   sub-access-mirror:  {type: span,         point: sub-access-span,   enabled: true}
-  cc-ot-vtap:         {type: virtual_tap,  point: cc-ot-vswitch,     enabled: true}
+  cc-ot-vtap:         {type: virtual_tap,  point: cc-ot-vswitch,     enabled: false}
   cc-access-vtap:     {type: virtual_tap,  point: cc-access-vswitch, enabled: true}
   sub-access-vtap:    {type: virtual_tap,  point: sub-access-vswitch, enabled: true}
 
