@@ -54,3 +54,91 @@ jobs:
             .gridscope/phase2.json
             .gridscope/cold-restart/
           include-hidden-files: true
+      - name: Build public dashboard from the validated replay
+        run: python -m scripts.build_dashboard_data --report .gridscope/phase2.json --output .gridscope/site
+      - name: Exercise the published interface at desktop and phone widths
+        run: |
+          python -m pip install selenium==4.38.0
+          python tests/smoke_dashboard.py .gridscope/site
+      - name: Audit publication history for secrets and oversized files
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        run: |
+          git fetch --quiet --unshallow origin
+          git fetch --quiet origin '+refs/heads/*:refs/remotes/origin/*'
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/gitleaks.tgz" https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  $RUNNER_TEMP/gitleaks.tgz" | sha256sum --check
+          tar xzf "$RUNNER_TEMP/gitleaks.tgz" -C "$RUNNER_TEMP" gitleaks
+          "$RUNNER_TEMP/gitleaks" git --redact --no-banner --log-opts="--all" .
+          git rev-list --objects --all | git cat-file --batch-check='%(objecttype) %(objectsize) %(rest)' > "$RUNNER_TEMP/gridscope-objects"
+          awk '$1 == "blob" { if ($2 > max) max=$2; if ($2 > 1048576) { print "Oversized blob:", $0; bad=1 } } END { print "Largest tracked blob in bytes:", max; exit bad }' "$RUNNER_TEMP/gridscope-objects"
+      - name: Package GitHub Pages
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: .gridscope/site
+
+  publish:
+    needs: validate
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: gridscope-pages-deployment
+      cancel-in-progress: false
+    permissions:
+      pages: write
+      id-token: write
+      contents: read
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - name: Check current default branch
+        id: head
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          head=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')
+          if [ "$head" = "$GITHUB_SHA" ]; then echo "current=true" >> "$GITHUB_OUTPUT"; fi
+      - name: Deploy validated site
+        if: steps.head.outputs.current == 'true'
+        id: deploy
+        uses: actions/deploy-pages@v4
+      - name: Verify public site and published revision
+        if: steps.head.outputs.current == 'true'
+        env:
+          SITE_URL: ${{ steps.deploy.outputs.page_url }}
+        run: |
+          python - <<'PY'
+          import json, os, time
+          from urllib.request import urlopen
+          from urllib.error import URLError
+          base = os.environ["SITE_URL"].rstrip("/") + "/"
+          revision = os.environ["GITHUB_SHA"]
+          for attempt in range(24):
+              try:
+                  def read(path):
+                      with urlopen(base + path + "?build=" + revision, timeout=15) as response:
+                          if response.status != 200:
+                              raise ValueError(f"HTTP {response.status} for {path}")
+                          return response.read()
+                  status = json.loads(read("status.json"))
+                  if status.get("build", {}).get("commit") != revision:
+                      raise ValueError("Previous revision is still being served")
+                  if b"Sensor coverage" not in read("index.html"):
+                      raise ValueError("Unexpected dashboard HTML")
+                  for name in ("app.js", "styles.css", "coverage.css", "coverage.js", "evidence/ollama-cold-restart.json"):
+                      if not read(name):
+                          raise ValueError(f"Empty published file: {name}")
+                  if json.loads(read("attack-ics-layer.json"))["domain"] != "ics-attack":
+                      raise ValueError("Incorrect Navigator domain")
+                  with urlopen(base, timeout=15) as response:
+                      assert response.status == 200 and b"GridScope" in response.read()
+                  print("Verified public dashboard HTTP 200, data, assets, and layer for", revision, base)
+                  break
+              except (URLError, OSError, ValueError, KeyError, AssertionError) as error:
+                  if attempt == 23:
+                      raise
+                  print("Waiting for GitHub Pages:", type(error).__name__)
+                  time.sleep(5)
+          PY

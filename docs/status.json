@@ -1,0 +1,512 @@
+{
+  "schema_version": 1,
+  "attack_release": "20.1",
+  "techniques": [
+    {
+      "id": "T0836",
+      "name": "Modify Parameter",
+      "rules": [
+        "MB-SETPOINT-RANGE"
+      ],
+      "captures": {},
+      "matches": 0
+    },
+    {
+      "id": "T0848",
+      "name": "Rogue Master",
+      "rules": [
+        "MB-UNKNOWN-MASTER",
+        "DNP3-UNKNOWN-MASTER"
+      ],
+      "captures": {
+        "modbus/query-flood-replication.pcap": 286,
+        "modbus/query-flood.pcap": 381,
+        "dnp3/dnp3-cold-restart.pcap": 1,
+        "dnp3/dnp3-disable-unsolicited.pcap": 1
+      },
+      "matches": 669
+    },
+    {
+      "id": "T0888",
+      "name": "Remote System Information Discovery",
+      "rules": [
+        "MB-DEVICE-ID"
+      ],
+      "captures": {},
+      "matches": 0
+    },
+    {
+      "id": "T1692.001",
+      "name": "Unauthorized Message: Command Message",
+      "rules": [
+        "MB-UNAUTHORIZED-WRITE",
+        "DNP3-UNAUTHORIZED-CONTROL"
+      ],
+      "captures": {
+        "modbus/query-flood.pcap": 381,
+        "dnp3/dnp3-cold-restart.pcap": 1,
+        "dnp3/dnp3-disable-unsolicited.pcap": 1
+      },
+      "matches": 383
+    }
+  ],
+  "topology": {
+    "assets": {
+      "office-pc": {
+        "site": "corporate",
+        "category": "IT",
+        "esp": false
+      },
+      "cc-access": {
+        "site": "control_center",
+        "category": "EACMS",
+        "esp": false
+      },
+      "cc-auth": {
+        "site": "control_center",
+        "category": "EACMS",
+        "esp": false,
+        "host": "cc-access-hv"
+      },
+      "cc-badge": {
+        "site": "control_center",
+        "category": "PACS",
+        "esp": false,
+        "host": "cc-access-hv"
+      },
+      "cc-access-hv": {
+        "site": "control_center",
+        "category": "SCI",
+        "esp": false,
+        "supports": [
+          "EACMS",
+          "PACS"
+        ]
+      },
+      "cc-hmi": {
+        "site": "control_center",
+        "category": "BCS",
+        "esp": true,
+        "host": "cc-ot-hv"
+      },
+      "cc-historian": {
+        "site": "control_center",
+        "category": "PCA",
+        "esp": true,
+        "host": "cc-ot-hv"
+      },
+      "cc-ot-hv": {
+        "site": "control_center",
+        "category": "SCI",
+        "esp": true,
+        "supports": [
+          "BCS",
+          "PCA"
+        ]
+      },
+      "cc-engineer": {
+        "site": "control_center",
+        "category": "PCA",
+        "esp": true
+      },
+      "sub-rtu": {
+        "site": "substation",
+        "category": "BCS",
+        "esp": true
+      },
+      "sub-plc": {
+        "site": "substation",
+        "category": "BCS",
+        "esp": true
+      },
+      "sub-engineer": {
+        "site": "substation",
+        "category": "PCA",
+        "esp": true
+      },
+      "sub-gateway": {
+        "site": "substation",
+        "category": "EACMS",
+        "esp": false,
+        "host": "sub-access-hv"
+      },
+      "sub-badge": {
+        "site": "substation",
+        "category": "PACS",
+        "esp": false,
+        "host": "sub-access-hv"
+      },
+      "sub-access-hv": {
+        "site": "substation",
+        "category": "SCI",
+        "esp": false,
+        "supports": [
+          "EACMS",
+          "PACS"
+        ]
+      },
+      "sub-admin": {
+        "site": "substation",
+        "category": "EACMS",
+        "esp": false
+      }
+    },
+    "milestones": [
+      {
+        "year": 2028,
+        "covered": 3,
+        "total": 3,
+        "newly_due": 3
+      },
+      {
+        "year": 2029,
+        "covered": 8,
+        "total": 8,
+        "newly_due": 5
+      },
+      {
+        "year": 2030,
+        "covered": 10,
+        "total": 10,
+        "newly_due": 2
+      },
+      {
+        "year": 2031,
+        "covered": 12,
+        "total": 12,
+        "newly_due": 2
+      }
+    ],
+    "links": [
+      {
+        "id": "access-auth",
+        "source": "cc-access",
+        "target": "cc-auth",
+        "point": "cc-access-span",
+        "rationale": "Observe the broker asking the identity service to authorize a session.",
+        "medium": "physical",
+        "collection_basis": "internal_lab_feed",
+        "milestone": 2029,
+        "sensors": [
+          "cc-access-mirror"
+        ]
+      },
+      {
+        "id": "access-host-admin",
+        "source": "cc-access",
+        "target": "cc-access-hv",
+        "point": "cc-access-span",
+        "rationale": "Track management sessions to shared infrastructure outside the ESP.",
+        "medium": "physical",
+        "collection_basis": "internal_lab_feed",
+        "milestone": 2029,
+        "sensors": [
+          "cc-access-mirror"
+        ]
+      },
+      {
+        "id": "badge-auth",
+        "source": "cc-badge",
+        "target": "cc-auth",
+        "point": "cc-access-vswitch",
+        "rationale": "Observe identity requests from the badge server on the shared access host.",
+        "medium": "virtual",
+        "collection_basis": "internal_lab_feed",
+        "milestone": 2029,
+        "sensors": [
+          "cc-access-vtap"
+        ]
+      },
+      {
+        "id": "cc-host-health",
+        "source": "cc-engineer",
+        "target": "cc-ot-hv",
+        "point": "cc-ot-span",
+        "rationale": "Track management access to the host running the HMI.",
+        "medium": "physical",
+        "collection_basis": "internal_lab_feed",
+        "milestone": 2028,
+        "sensors": [
+          "cc-ot-mirror"
+        ]
+      },
+      {
+        "id": "control-poll",
+        "source": "cc-hmi",
+        "target": "sub-rtu",
+        "point": "cc-wan-tap",
+        "rationale": "Observe control-center polling of the remote station.",
+        "medium": "physical",
+        "collection_basis": "additional_lab_boundary",
+        "milestone": 2028,
+        "sensors": [
+          "cc-wan-sensor"
+        ]
+      },
+      {
+        "id": "history-feed",
+        "source": "cc-hmi",
+        "target": "cc-historian",
+        "point": "cc-ot-vswitch",
+        "rationale": "Capture operator-to-historian traffic that stays inside the OT hypervisor.",
+        "medium": "virtual",
+        "collection_basis": "internal_lab_feed",
+        "milestone": 2028,
+        "sensors": [
+          "cc-ot-vtap"
+        ]
+      },
+      {
+        "id": "mediated-maintenance",
+        "source": "cc-access",
+        "target": "cc-engineer",
+        "point": "cc-ot-span",
+        "rationale": "Record brokered maintenance sessions reaching the protected engineering workstation.",
+        "medium": "physical",
+        "collection_basis": "internal_lab_feed",
+        "milestone": 2029,
+        "sensors": [
+          "cc-ot-mirror"
+        ]
+      },
+      {
+        "id": "office-session",
+        "source": "office-pc",
+        "target": "cc-access",
+        "point": "cc-access-span",
+        "rationale": "Observe office sessions entering the approved control-center access broker.",
+        "medium": "physical",
+        "collection_basis": "additional_lab_boundary",
+        "milestone": 2029,
+        "sensors": [
+          "cc-access-mirror"
+        ]
+      },
+      {
+        "id": "station-badge-auth",
+        "source": "sub-badge",
+        "target": "sub-gateway",
+        "point": "sub-access-vswitch",
+        "rationale": "Observe local badge authorization traffic within the station access host.",
+        "medium": "virtual",
+        "collection_basis": "internal_lab_feed",
+        "milestone": 2031,
+        "sensors": [
+          "sub-access-vtap"
+        ]
+      },
+      {
+        "id": "station-host-admin",
+        "source": "sub-admin",
+        "target": "sub-access-hv",
+        "point": "sub-access-span",
+        "rationale": "Record administrative sessions to the station access hypervisor.",
+        "medium": "physical",
+        "collection_basis": "internal_lab_feed",
+        "milestone": 2031,
+        "sensors": [
+          "sub-access-mirror"
+        ]
+      },
+      {
+        "id": "station-poll",
+        "source": "sub-rtu",
+        "target": "sub-plc",
+        "point": "sub-ot-tap",
+        "rationale": "Observe station-local control messages exchanged between field devices.",
+        "medium": "physical",
+        "collection_basis": "internal_lab_feed",
+        "milestone": 2030,
+        "sensors": [
+          "sub-ot-sensor"
+        ]
+      },
+      {
+        "id": "station-service",
+        "source": "sub-engineer",
+        "target": "sub-plc",
+        "point": "sub-ot-tap",
+        "rationale": "Observe engineering changes reaching the station controller.",
+        "medium": "physical",
+        "collection_basis": "internal_lab_feed",
+        "milestone": 2030,
+        "sensors": [
+          "sub-ot-sensor"
+        ]
+      }
+    ],
+    "covered": 12,
+    "total": 12
+  },
+  "replay": {
+    "captures": [
+      {
+        "id": "modbus/holdout.pcap",
+        "role": "benign",
+        "sha256": "4621276dde11707f9707d272c1b0bd3bee47d0f91a6ea0466ab3cfe75ca722ea",
+        "decoded_events": 301,
+        "rule_counts": {},
+        "distinct_rule_frames": 0,
+        "scored_windows": 43,
+        "raw_outlier_windows": 0,
+        "confirmed_windows": 0,
+        "confirmed_rate_windows": 0,
+        "cases": []
+      },
+      {
+        "id": "modbus/holdout-replication.pcap",
+        "role": "benign",
+        "sha256": "d7df8d2642e27767c97f3eedb76c10fcf7fbf1a00649f54cde9ef093ec7759bc",
+        "decoded_events": 203,
+        "rule_counts": {},
+        "distinct_rule_frames": 0,
+        "scored_windows": 28,
+        "raw_outlier_windows": 0,
+        "confirmed_windows": 0,
+        "confirmed_rate_windows": 0,
+        "cases": []
+      },
+      {
+        "id": "modbus/query-flood-replication.pcap",
+        "role": "positive",
+        "sha256": "40c8048e92aa30d80e2a5592433111c2103bff6c5cae56a2685cf1136874a813",
+        "decoded_events": 493,
+        "rule_counts": {
+          "MB-UNKNOWN-MASTER": 286
+        },
+        "distinct_rule_frames": 286,
+        "scored_windows": 2,
+        "raw_outlier_windows": 0,
+        "confirmed_windows": 0,
+        "confirmed_rate_windows": 1,
+        "cases": [
+          {
+            "case_id": "b55068b7589ae7af5fb0e707ca76770bbfa21af6f6a07df01338a49d61728d82",
+            "rule_id": "MB-UNKNOWN-MASTER",
+            "frames": 286
+          },
+          {
+            "case_id": "bf811fdc150ed66e768fb363e9300ec78168a1b3d72cd14229491fea99467f5e",
+            "rule_id": "SUSTAINED-REQUEST-RATE",
+            "frames": 111
+          }
+        ]
+      },
+      {
+        "id": "modbus/query-flood.pcap",
+        "role": "positive",
+        "sha256": "33d75c36ea93a149dee0f22e061c28d089c6cd3a9cf6c3bf8d68866cde3f7a57",
+        "decoded_events": 638,
+        "rule_counts": {
+          "MB-UNAUTHORIZED-WRITE": 381,
+          "MB-UNKNOWN-MASTER": 381
+        },
+        "distinct_rule_frames": 381,
+        "scored_windows": 4,
+        "raw_outlier_windows": 0,
+        "confirmed_windows": 0,
+        "confirmed_rate_windows": 3,
+        "cases": [
+          {
+            "case_id": "bd1bac61b9be76aded9dbfdd8f116ffa39b5e6c3c6331d716959ddd9307ffab6",
+            "rule_id": "MB-UNAUTHORIZED-WRITE",
+            "frames": 381
+          },
+          {
+            "case_id": "93138de05d981e219ac6cf1bfcb999effbdf3685ac1e420919a709255cf04cb7",
+            "rule_id": "MB-UNKNOWN-MASTER",
+            "frames": 381
+          },
+          {
+            "case_id": "2b0e16eebc82f0f86e70f320c668469b25783a434f98ff37e8a5319fe9923830",
+            "rule_id": "SUSTAINED-REQUEST-RATE",
+            "frames": 291
+          }
+        ]
+      },
+      {
+        "id": "dnp3/dnp3-normal-holdout.pcap",
+        "role": "benign",
+        "sha256": "b0d9d00b451c24c95498593d620e500579d174b54d2bdc20b533dcc2cf743c6d",
+        "decoded_events": 496,
+        "rule_counts": {},
+        "distinct_rule_frames": 0,
+        "scored_windows": 28,
+        "raw_outlier_windows": 0,
+        "confirmed_windows": 0,
+        "confirmed_rate_windows": 0,
+        "cases": []
+      },
+      {
+        "id": "dnp3/dnp3-cold-restart.pcap",
+        "role": "positive",
+        "sha256": "5485792508bbbcb4e315e38ffa07cdafecd9624a9c772488d8bf5498ee869320",
+        "decoded_events": 2,
+        "rule_counts": {
+          "DNP3-UNAUTHORIZED-CONTROL": 1,
+          "DNP3-UNKNOWN-MASTER": 1
+        },
+        "distinct_rule_frames": 1,
+        "scored_windows": 0,
+        "raw_outlier_windows": 0,
+        "confirmed_windows": 0,
+        "confirmed_rate_windows": 0,
+        "cases": [
+          {
+            "case_id": "69ad6c1b5d388b643fa6c6fb80cb07194ffeb2e731a02c739b6580794ce2e3a0",
+            "rule_id": "DNP3-UNAUTHORIZED-CONTROL",
+            "frames": 1
+          },
+          {
+            "case_id": "f0271bca02c4eeb3ccc4dae166b4d86c4d25e235e5ce9c9a21a655435b6efa23",
+            "rule_id": "DNP3-UNKNOWN-MASTER",
+            "frames": 1
+          }
+        ]
+      },
+      {
+        "id": "dnp3/dnp3-disable-unsolicited.pcap",
+        "role": "positive",
+        "sha256": "43f334fea846d140e5163ad5b0ff981ef1266283f4620d7b40bfb658db22af20",
+        "decoded_events": 2,
+        "rule_counts": {
+          "DNP3-UNAUTHORIZED-CONTROL": 1,
+          "DNP3-UNKNOWN-MASTER": 1
+        },
+        "distinct_rule_frames": 1,
+        "scored_windows": 0,
+        "raw_outlier_windows": 0,
+        "confirmed_windows": 0,
+        "confirmed_rate_windows": 0,
+        "cases": [
+          {
+            "case_id": "5953b5520025659d34bedd2d97767a12a2bc431a52ab10fbdf3a323f92f4183c",
+            "rule_id": "DNP3-UNAUTHORIZED-CONTROL",
+            "frames": 1
+          },
+          {
+            "case_id": "221f7cf6d72a6b38485232b0bd09e2e6919f1ef39db715eb88d3576fff0d0a42",
+            "rule_id": "DNP3-UNKNOWN-MASTER",
+            "frames": 1
+          }
+        ]
+      }
+    ],
+    "positives": 4,
+    "detected": 4,
+    "benign": 3,
+    "false_alerts": 0,
+    "benign_windows": 99,
+    "case_count": 9
+  },
+  "evidence": {
+    "local_model": "qwen3.8:27b",
+    "transport": "loopback-only",
+    "review_rule": "DNP3-UNAUTHORIZED-CONTROL",
+    "review_frame": 1,
+    "case_digest": "1b892533f123d3f235245c569b42584580ab372fd1ccd1884838581e2a468e67",
+    "repair_before": 11,
+    "repair_after": 12,
+    "repair_total": 12
+  }
+}

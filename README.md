@@ -1,6 +1,55 @@
 # GridScope
 
-GridScope checks whether a fictional power-grid network has monitoring where its design calls for it. Phase 1 reads a YAML topology, checks access paths, and names the sensor that can see each declared connection. A change that creates a blind spot or an unbrokered path from Corporate IT into an electronic security perimeter (ESP) fails the check. Phase 2 replays Modbus and DNP3 testbed captures, checks activity against protocol rules and a learned baseline, and retains the frames that support each finding.
+GridScope helps an OT analyst answer two questions. Which internal connections can our sensors see? Which packets support an alert? It checks a fictional power-grid topology, replays genuine Modbus and DNP3 research captures, and records the frames behind each finding. An advisory copilot can write a triage brief or propose a sensor repair for human review.
+
+**[Open the monitoring dashboard](https://sfazliddinov385.github.io/GridScope/)** · [Download the ATT&CK for ICS layer](https://sfazliddinov385.github.io/GridScope/attack-ics-layer.json) · [Explore the repair drill](https://github.com/sfazliddinov385/GridScope/pull/1)
+
+The reference network has **12 of 12** declared feeds covered. The replay detected **four of four** labeled captures and produced **zero alerts** on three held-out benign captures spanning 99 scored windows. Nine evidence cases preserve the matching frames. The Isolation Forest missed both Modbus floods. A separate sustained-rate rule detected both. These measurements describe the included research samples.
+
+## Architecture
+
+```mermaid
+flowchart TD
+    topology["Modeled assets, feeds and sensors"] --> graph["Topology and segmentation checks"]
+    pcap["Published Modbus and DNP3 captures"] --> replay["Protocol rules and behavioral baseline"]
+    replay --> locker["Packet evidence and SHA-256 manifests"]
+    locker --> privacy["Local privacy check"]
+    privacy --> ai["Ollama or Cloudflare advisory review"]
+    graph -->|Blind spot| ai
+    ai -->|Proposed repair| referee["Graph referee and replay tests"]
+    referee --> draft["Draft pull request for human review"]
+    graph --> pages["Validated GitHub Pages dashboard"]
+    replay --> pages
+```
+
+In the sensor-loss drill, disabling a virtual tap hid the HMI-to-historian connection. The original check failed at 11 of 12 covered feeds. Cloudflare proposed a one-flag change. The referee reran coverage, segmentation, replay and tests in a clean worktree before opening the draft repair. [Original failed run](https://github.com/sfazliddinov385/GridScope/actions/runs/46108034869) · [Successful repair validation](https://github.com/sfazliddinov385/GridScope/actions/runs/46108092714) · [Draft PR](https://github.com/sfazliddinov385/GridScope/pull/1)
+
+## CIP-015 evidence matrix
+
+| Requirement | What the lab measures or records | Evidence |
+| --- | --- | --- |
+| R1.1 · Collection | A rationale for each modeled feed and a physical, virtual or host observation point that can see it | [Sensor coverage by milestone](https://sfazliddinov385.github.io/GridScope/#coverage) |
+| R1.2 · Detection | Protocol rules, a learned polling baseline and a sustained-rate rule evaluated on separate training and held-out PCAPs | [Replay results](https://sfazliddinov385.github.io/GridScope/#replay) |
+| R1.3 · Evaluation | A structured advisory brief ties severity, escalation review and the recommended action to an evidence hash. An operator decides the disposition. | [Verified offline brief](docs/evidence/ollama-cold-restart.json) |
+| R2 · Retention | Each detected case retains packet slices and its evaluation state. The example locker retains evidence after case closure. | [Evidence locker](scripts/evidence_locker.py) |
+| R3 · Protection | The offline verifier checks packet hashes and detects changes to a locker against a separately retained trusted checkpoint. Production access controls and checkpoint custody are outside this lab. | [Integrity tests](tests/test_evidence_integrity.py) |
+
+## Local quickstart
+
+On Windows, install 64-bit Python 3.11 or 3.12 and Wireshark with TShark. From the repository root, run these in PowerShell.
+
+```powershell
+python -m venv .venv
+$py = '.\.venv\Scripts\python.exe'
+& $py -m pip install -r requirements.txt
+& $py -m scripts.validate_topology
+& $py -m scripts.run_phase2 --report .gridscope\phase2.json
+& $py -m pytest -q
+& $py -m scripts.build_dashboard_data --report .gridscope\phase2.json --output .gridscope\site
+& $py -m http.server 8000 --bind 127.0.0.1 --directory .gridscope\site
+```
+
+Open [the local dashboard](http://127.0.0.1:8000/). The topology, replay, tests and dashboard build run without model credentials. A passing push to `main` builds the public site from that same run's measurements. Its status JSON includes the source commit. The ATT&CK layer scores a technique only when a configured protocol rule matches a labeled positive capture. [Publishing workflow](.github/workflows/gridscope-ci.yml) · [Capture attribution](ATTRIBUTION.md)
 
 ## Review a finding with the copilot
 

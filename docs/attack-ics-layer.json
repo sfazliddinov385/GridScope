@@ -1,0 +1,60 @@
+{
+  "name": "GridScope | ICS replay coverage",
+  "domain": "ics-attack",
+  "versions": {
+    "attack": "20",
+    "navigator": "5.3.2",
+    "layer": "4.5"
+  },
+  "description": "Scores describe configured protocol rules on the included labeled testbed captures.",
+  "metadata": [
+    {
+      "name": "ATT&CK data release",
+      "value": "20.1"
+    }
+  ],
+  "gradient": {
+    "colors": [
+      "#d7dedb",
+      "#167366"
+    ],
+    "minValue": 0,
+    "maxValue": 1
+  },
+  "legendItems": [
+    {
+      "label": "Observed in a labeled capture",
+      "color": "#167366"
+    },
+    {
+      "label": "Configured, no replay match",
+      "color": "#d7dedb"
+    }
+  ],
+  "techniques": [
+    {
+      "techniqueID": "T0836",
+      "score": 0,
+      "comment": "Configured rules: MB-SETPOINT-RANGE. No observed matches in the positive replay set."
+    },
+    {
+      "techniqueID": "T0848",
+      "score": 1,
+      "comment": "Configured rules: MB-UNKNOWN-MASTER, DNP3-UNKNOWN-MASTER. Positive-capture rule matches: modbus/query-flood-replication.pcap (286), modbus/query-flood.pcap (381), dnp3/dnp3-cold-restart.pcap (1), dnp3/dnp3-disable-unsolicited.pcap (1)."
+    },
+    {
+      "techniqueID": "T0888",
+      "score": 0,
+      "comment": "Configured rules: MB-DEVICE-ID. No observed matches in the positive replay set."
+    },
+    {
+      "techniqueID": "T1692.001",
+      "score": 1,
+      "comment": "Configured rules: MB-UNAUTHORIZED-WRITE, DNP3-UNAUTHORIZED-CONTROL. Positive-capture rule matches: modbus/query-flood.pcap (381), dnp3/dnp3-cold-restart.pcap (1), dnp3/dnp3-disable-unsolicited.pcap (1)."
+    },
+    {
+      "techniqueID": "T1692",
+      "showSubtechniques": true
+    }
+  ]
+}

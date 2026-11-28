@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Inspect GridScope's modeled OT sensor coverage, industrial packet replays, and verified evidence.">
+  <meta name="theme-color" content="#113c35">
+  <title>GridScope · OT monitoring evidence</title>
+  <link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="coverage.css">
+  <script defer src="coverage.js"></script><script defer src="app.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header><div class="bar"><a class="brand" href="#main"><span class="brand-mark" aria-hidden="true">G</span>GridScope</a>
+  <nav aria-label="Project"><a href="#coverage">Coverage</a><a href="#replay">Replay</a><a href="#evidence">Evidence</a></nav>
+  <a class="repo-link" href="https://github.com/sfazliddinov385/GridScope">GitHub</a></div></header>
+<main id="main">
+  <div class="hero"><div><p class="eyebrow">Industrial network monitoring</p>
+    <h1>GridScope</h1>
+    <p class="intro">Explore sensor coverage across a modeled power network and see what GridScope detected in recorded Modbus and DNP3 traffic.</p></div>
+    <aside class="run-panel"><p class="eyebrow">Validation run</p><strong id="run-status">Loading evidence…</strong><a id="run" href="https://github.com/sfazliddinov385/GridScope/actions/workflows/gridscope-ci.yml">View build on GitHub</a></aside>
+  </div>
+  <div id="metrics" class="metrics" aria-label="Measured results"></div>
+  <noscript><p>Enable JavaScript to explore the dashboard, or <a href="status.json">read the measured results as JSON</a>.</p></noscript>
+  <p id="error" role="alert" hidden></p>
+  <section id="coverage"><div class="section-title"><div><p class="eyebrow">Topology</p><h2>Sensor coverage</h2></div><p>Choose a milestone or a site pair to inspect the collection point behind each feed.</p></div>
+    <div id="sensor-map"></div>
+    <h3>CIP collection milestones</h3><p class="note">Cumulative coverage of declared lab connections. Readiness reflects the model and its collection policy. A utility assessment also requires evidence from operations.</p>
+    <div id="milestones" class="milestones"></div>
+  </section>
+  <section id="replay"><div class="section-title"><div><p class="eyebrow">Research captures</p><h2>Packet replay</h2></div>
+    <label class="filter">Protocol <select id="protocol"><option value="all">All protocols</option><option value="modbus">Modbus</option><option value="dnp3">DNP3</option></select></label></div>
+    <div class="table-scroll"><table><caption class="sr">Held-out captures and detection results</caption><thead><tr><th>Capture</th><th>Traffic</th><th>Rule-matched frames</th><th>Forest alerts¹</th><th>Rate alerts¹</th></tr></thead><tbody id="captures"></tbody></table></div>
+    <p class="note">¹ Confirmed one-second windows. A dash means the capture was too short to score. Rule-matched frames count once even when multiple rules match.</p>
+    <p id="replay-observation"></p><a href="https://github.com/sfazliddinov385/GridScope/blob/main/ATTRIBUTION.md">Capture sources and licenses</a>
+  </section>
+  <section id="attack"><div class="section-title"><div><p class="eyebrow">Detection coverage</p><h2>ATT&amp;CK for ICS</h2></div>
+    <a class="button" href="attack-ics-layer.json" download>Download Navigator layer</a></div>
+    <p id="attack-summary"></p><div id="techniques" class="techniques"></div>
+  </section>
+  <section id="evidence"><div class="section-title"><div><p class="eyebrow">Analyst review</p><h2>Evidence and repair</h2></div></div>
+    <div class="evidence-grid"><article><h3>Offline triage</h3><p id="local-summary"></p><a href="evidence/ollama-cold-restart.json">Read the local evidence</a></article>
+    <article><h3>Sensor repair drill</h3><p id="repair-summary"></p><a href="https://github.com/sfazliddinov385/GridScope/pull/1">Inspect the draft repair</a></article>
+    <article><h3>Cloud safeguards</h3><p>Live checks recorded input and output DLP blocks, a cache hit, and recovery after the gateway rate limit.</p><a href="evidence/cloudflare-gateway-controls.json">Read the gateway evidence</a></article></div>
+  </section>
+  <footer><span>GridScope · Public research lab</span><a href="status.json">Dashboard data (JSON)</a></footer>
+</main></body></html>
