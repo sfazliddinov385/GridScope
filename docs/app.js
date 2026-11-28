@@ -2,6 +2,21 @@
 
 const repo = "https://github.com/sfazliddinov385/GridScope";
 const byId = id => document.getElementById(id);
+const recordingNames = {
+  "modbus/holdout.pcap": "Normal polling",
+  "modbus/holdout-replication.pcap": "Normal polling, second recording",
+  "modbus/query-flood.pcap": "Burst of write requests",
+  "modbus/query-flood-replication.pcap": "Burst of read requests",
+  "dnp3/dnp3-normal-holdout.pcap": "Normal device traffic",
+  "dnp3/dnp3-cold-restart.pcap": "Restart command",
+  "dnp3/dnp3-disable-unsolicited.pcap": "Command to stop automatic device reports"
+};
+const techniqueNames = {
+  "T0848": "An unapproved computer controls or polls a device",
+  "T1692.001": "A device receives an unauthorized command",
+  "T0836": "Someone changes a device setting",
+  "T0888": "Someone looks up details about a remote device"
+};
 
 function node(tag, value, className) {
   const el = document.createElement(tag);
@@ -24,8 +39,10 @@ function showCaptures(rows, protocol) {
     if (protocol !== "all" && family !== protocol) continue;
     const tr = node("tr");
     const name = node("td");
-    name.append(link(family.toUpperCase() + " / " + file, repo + "/blob/main/tests/fixtures/research/" + c.id));
-    tr.append(name, node("td", c.role === "positive" ? "Labeled anomaly" : "Benign"),
+    const protocolName = family === "modbus" ? "Modbus" : family.toUpperCase();
+    name.append(link(recordingNames[c.id] || file, repo + "/blob/main/tests/fixtures/research/" + c.id),
+      node("small", protocolName));
+    tr.append(name, node("td", c.role === "positive" ? "Abnormal" : "Normal"),
       node("td", c.distinct_rule_frames), node("td", c.scored_windows ? c.confirmed_windows : "—"),
       node("td", c.scored_windows ? c.confirmed_rate_windows : "—"));
     body.append(tr);
@@ -36,10 +53,10 @@ function render(data) {
   const {topology, replay, techniques, evidence} = data;
   window.renderCoverage(byId("sensor-map"), topology);
   const metrics = [
-    [topology.covered + " / " + topology.total, "Modeled feeds covered"],
-    [replay.detected + " / " + replay.positives, "Labeled captures detected"],
-    [replay.false_alerts, "Alerts on benign holdouts"],
-    [replay.case_count, "Retained evidence cases"]
+    [topology.covered + " of " + topology.total, "Connections with a sensor"],
+    [replay.detected + " of " + replay.positives, "Abnormal recordings flagged"],
+    [replay.false_alerts, "Alerts in " + replay.benign + " normal recordings"],
+    [replay.case_count, "Cases saved for review"]
   ];
   for (const [value, label] of metrics) {
     const box = node("div", undefined, "metric");
@@ -48,8 +65,8 @@ function render(data) {
   }
   for (const m of topology.milestones) {
     const box = node("div", undefined, "mile");
-    box.append(node("span", "OCT " + m.year), node("strong", m.covered + " / " + m.total),
-      node("small", m.newly_due + " newly due feeds"));
+    box.append(node("span", "October " + m.year), node("strong", m.covered + " of " + m.total + " covered"),
+      node("small", m.newly_due + " connections added this year"));
     byId("milestones").append(box);
   }
   const filter = byId("protocol");
@@ -58,21 +75,26 @@ function render(data) {
   const floods = replay.captures.filter(c => c.role === "positive" && c.id.includes("flood"));
   const forest = floods.filter(c => c.confirmed_windows > 0).length;
   const rate = floods.filter(c => c.confirmed_rate_windows > 0).length;
-  byId("replay-observation").textContent = "On the " + floods.length + " recorded Modbus flood captures, the Isolation Forest flagged " +
-    forest + " and the sustained-rate rule flagged " + rate + ". The benign holdouts contributed " + replay.benign_windows + " scored windows.";
+  byId("replay-observation").textContent = "In " + floods.length + " Modbus recordings, a computer sent requests in a burst. " +
+    "The check for unusual traffic patterns caught " + forest + " of those bursts. The check for a high request rate caught " +
+    rate + " of " + floods.length + ".";
   const observed = techniques.filter(t => t.matches > 0).length;
-  byId("attack-summary").textContent = observed + " of " + techniques.length + " mapped techniques appeared in the labeled replay. The Navigator layer uses ICS ATT&CK v" + data.attack_release + ".";
+  byId("attack-summary").textContent = "MITRE ATT&CK is a catalog of ways people attack industrial systems. GridScope has rules for " +
+    techniques.length + " of those patterns. The recordings matched " + observed + ".";
   for (const t of [...techniques].sort((a,b) => b.matches - a.matches)) {
     const row = node("div", undefined, "tech");
+    const description = node("div");
+    description.append(node("strong", techniqueNames[t.id] || t.name));
+    if (techniqueNames[t.id]) description.append(node("small", t.name));
     row.append(link(t.id, "https://attack.mitre.org/techniques/" + t.id.replace(".", "/") + "/", "code"),
-      node("strong", t.name), node("span", t.matches ? "Observed · " + t.matches + " rule matches" : "Configured · no matches", t.matches ? "tag seen" : "tag"));
+      description, node("span", t.matches ? t.matches + " rule matches" : "No matches in these recordings", t.matches ? "tag seen" : "tag"));
     byId("techniques").append(row);
   }
-  byId("local-summary").textContent = evidence.local_model + " reviewed the DNP3 control on frame " + evidence.review_frame +
-    " over a " + evidence.transport + " connection. Its brief identifies the retained packet by SHA-256.";
-  byId("repair-summary").textContent = "Disabling the virtual tap left " + evidence.repair_before + " of " + evidence.repair_total +
-    " feeds covered. The referee checked the proposed repair and restored coverage to " + evidence.repair_after + " feeds before human review.";
-  byId("run-status").textContent = data.build ? "Verified · " + data.build.commit.slice(0,7) : "Verified local snapshot";
+  byId("local-summary").textContent = "Packet " + evidence.review_frame +
+    " contains the restart request. The review ran on a local computer and recorded the packet’s digital fingerprint so an analyst can verify the saved copy.";
+  byId("repair-summary").textContent = "Switching off one sensor hid the connection between a workstation and the server that stores its history. Coverage dropped to " +
+    evidence.repair_before + " of " + evidence.repair_total + ". The proposed fix brought it back to " + evidence.repair_after + " in testing.";
+  byId("run-status").textContent = data.build ? "Results from version " + data.build.commit.slice(0,7) : "Results from the local test run";
   if (data.build) byId("run").href = repo + "/actions/runs/" + data.build.run;
 }
 
@@ -83,5 +105,5 @@ fetch("status.json", {cache:"no-cache"}).then(response => {
   byId("run-status").textContent = "Results unavailable";
   const error = byId("error");
   error.hidden = false;
-  error.textContent = "The dashboard could not load this build. Refresh the page or open the measured results in the GitHub workflow.";
+  error.textContent = "The results didn’t load. Refresh the page or use the GitHub checks link below.";
 });
