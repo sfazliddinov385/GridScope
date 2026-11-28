@@ -21,6 +21,7 @@ jobs:
         run: |
           if [ -f /etc/apparmor.d/tshark ]; then
             printf 'owner "%s/tests/fixtures/research/*/*.pcap" r,\n' "$GITHUB_WORKSPACE" | sudo tee -a /etc/apparmor.d/local/tshark
+            printf 'owner "%s/tests/fixtures/adversarial/*.pcap" r,\n' "$GITHUB_WORKSPACE" | sudo tee -a /etc/apparmor.d/local/tshark
             sudo apparmor_parser -r /etc/apparmor.d/tshark
           fi
       - name: Validate modeled topology

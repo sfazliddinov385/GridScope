@@ -8,6 +8,8 @@ The [University of Coimbra ICS Cybersecurity PCAP repository](https://github.com
 
 I. Frazão, P. H. Abreu, T. Cruz, H. Araújo and P. Simões. *Denial of Service Attacks: Detecting the Frailties of Machine Learning Algorithms in the Classification Process*. CRITIS 2018. [Paper](https://doi.org/10.1007/978-3-030-05849-4_19) · [Exact slice provenance](tests/fixtures/research/modbus/provenance.json)
 
+The Phase 3 guardrail test in `tests/fixtures/adversarial/packet-note.pcap` combines unmodified frame 72 of the Coimbra `query-flood.pcap` slice with a separate synthetic Ethernet frame containing an analyst-directed instruction. The Coimbra attribution and license above apply to frame 1. GridScope added frame 2 for this offline test. The combined fixture is 224 bytes with SHA-256 `c494ec486581532ae60761a8fea27f5cb98ea604780c1d8ddf6f614993745227`.
+
 ## DNP3
 
 P. Radoglou-Grammatikis, V. Kelli, T. Lagkas, V. Argyriou and P. Sarigiannidis. *DNP3 Intrusion Detection Dataset*, v1 (2022). The authors provide the captures and flow statistics under [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/). GridScope extracts a small subset of recorded frames and documents which source records support the case labels. [Publisher record](https://zenodo.org/records/7348493) · [Dataset DOI](https://doi.org/10.21227/s7h0-b081) · [Exact slice provenance](tests/fixtures/research/dnp3/provenance.json)

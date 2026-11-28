@@ -1,0 +1,164 @@
+name: GridScope advisory copilot
+on:
+  workflow_run:
+    workflows: ["GridScope checks"]
+    types: [completed]
+permissions:
+  contents: read
+concurrency:
+  group: gridscope-advice-${{ github.event.workflow_run.head_branch }}
+  cancel-in-progress: false
+
+jobs:
+  review:
+    if: >-
+      github.event.workflow_run.conclusion == 'failure' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      (github.event.workflow_run.head_branch == github.event.repository.default_branch ||
+       github.event.workflow_run.head_branch == 'gridscope-phase3-drill')
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    outputs:
+      candidate: ${{ steps.referee.outputs.candidate }}
+    env:
+      SOURCE_SHA: ${{ github.event.workflow_run.head_sha }}
+      BASE_BRANCH: ${{ github.event.workflow_run.head_branch }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - name: Pin the failing input to the trusted code under review
+        run: |
+          set -eu
+          git fetch --no-tags origin "$BASE_BRANCH"
+          test "$(git rev-parse FETCH_HEAD)" = "$SOURCE_SHA"
+          git diff --quiet HEAD "$SOURCE_SHA" -- . ':(exclude)topology/substation_cc.yml'
+          mkdir -p "$RUNNER_TEMP/advice"
+          git show "$SOURCE_SHA:topology/substation_cc.yml" > "$RUNNER_TEMP/advice/source.yml"
+          test "$(wc -c < "$RUNNER_TEMP/advice/source.yml")" -le 100000
+      - name: Install offline packet reader and referee
+        run: |
+          sudo apt-get update -qq
+          sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends tshark
+          if [ -f /etc/apparmor.d/tshark ]; then
+            for root in "$GITHUB_WORKSPACE" "$RUNNER_TEMP/referee"; do
+              printf 'owner "%s/tests/fixtures/research/*/*.pcap" r,\nowner "%s/tests/fixtures/adversarial/*.pcap" r,\n' "$root" "$root" | sudo tee -a /etc/apparmor.d/local/tshark
+            done
+            sudo apparmor_parser -r /etc/apparmor.d/tshark
+          fi
+          python -m pip install -r requirements.txt
+      - name: Recheck the graph and published packets before any inference
+        id: gate
+        run: |
+          set -eu
+          dir="$RUNNER_TEMP/advice"
+          python -m scripts.validate_topology "$dir/source.yml" --json > "$dir/graph.json" || test "$?" = 1
+          python -m scripts.run_phase2 --locker "$dir/locker" --report "$dir/replay.json" || test "$?" = 1
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          directory = Path(os.environ["RUNNER_TEMP"]) / "advice"
+          graph, replay = (json.loads((directory / n).read_text()) for n in ("graph.json", "replay.json"))
+          repair = bool(graph["findings"]) and all(f["code"] == "MISSING_COVERAGE" for f in graph["findings"])
+          drill = repair and os.environ["BASE_BRANCH"] == "gridscope-phase3-drill"
+          cases = [c["case_id"] for r in replay["captures"] for c in r["cases"]
+                   if r["problems"] or (drill and r["id"] == "dnp3/dnp3-cold-restart.pcap"
+                                              and c["rule_id"] == "DNP3-UNAUTHORIZED-CONTROL")]
+          with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+              print("repair=" + str(repair).lower(), file=out)
+              print("case=" + next(iter(cases), ""), file=out)
+          PY
+      - name: Check gateway settings and request bounded advisory output
+        if: steps.gate.outputs.repair == 'true' || steps.gate.outputs.case != ''
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_GATEWAY_ID: ${{ vars.CLOUDFLARE_GATEWAY_ID || secrets.CLOUDFLARE_GATEWAY_ID }}
+          CASE_ID: ${{ steps.gate.outputs.case }}
+          REPAIR: ${{ steps.gate.outputs.repair }}
+        run: |
+          dir="$RUNNER_TEMP/advice"
+          python -m scripts.gateway_proof "$dir/gateway.json"
+          if [ -n "$CASE_ID" ]; then
+            python -m scripts.ai_copilot --backend cloudflare --output "$dir/brief.json" brief --locker "$dir/locker" --case "$CASE_ID" --scope ESP
+          fi
+          if [ "$REPAIR" = true ]; then
+            python -m scripts.ai_copilot --backend cloudflare --output "$dir/repair.json" repair --topology "$dir/source.yml" --candidate "$dir/candidate.yml"
+          fi
+      - name: Test the candidate in a clean worktree
+        id: referee
+        if: steps.gate.outputs.repair == 'true'
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/referee" "$SOURCE_SHA"
+          cd "$RUNNER_TEMP/referee"
+          cp "$RUNNER_TEMP/advice/candidate.yml" topology/substation_cc.yml
+          python -m scripts.validate_topology
+          python -Werror -m pytest -q
+          python -m scripts.run_phase2 --locker "$RUNNER_TEMP/verified-evidence"
+          echo 'candidate=true' >> "$GITHUB_OUTPUT"
+      - name: Retain sanitized receipts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: copilot-receipts
+          if-no-files-found: ignore
+          path: |
+            ${{ runner.temp }}/advice/brief.json
+            ${{ runner.temp }}/advice/repair.json
+            ${{ runner.temp }}/advice/gateway.json
+      - name: Hand verified model topology to publication job
+        if: steps.referee.outputs.candidate == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: reviewed-lab-topology
+          path: ${{ runner.temp }}/advice/candidate.yml
+
+  draft:
+    needs: review
+    if: needs.review.outputs.candidate == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      SOURCE_SHA: ${{ github.event.workflow_run.head_sha }}
+      SOURCE_RUN: ${{ github.event.workflow_run.id }}
+      BASE_BRANCH: ${{ github.event.workflow_run.head_branch }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: reviewed-lab-topology
+          path: ${{ runner.temp }}/verified
+      - name: Publish the tested topology for human review
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          test "$(git ls-remote origin "refs/heads/$BASE_BRANCH" | cut -f1)" = "$SOURCE_SHA"
+          branch="gridscope-repair/$SOURCE_SHA"
+          git switch -c "$branch"
+          cp "$RUNNER_TEMP/verified/candidate.yml" topology/substation_cc.yml
+          git -c user.name='GridScope CI' -c user.email='gridscope@users.noreply.github.com' commit -m 'Restore reviewed sensor coverage in the lab topology' -- topology/substation_cc.yml
+          existing=$(git ls-remote origin "refs/heads/$branch" | cut -f1)
+          if [ -n "$existing" ]; then
+            git fetch origin "$existing"
+            git diff --quiet "$existing" HEAD
+          else
+            git push origin "HEAD:refs/heads/$branch"
+          fi
+          pr=$(gh pr list --head "$branch" --base "$BASE_BRANCH" --json url --jq '.[0].url // empty')
+          if [ -z "$pr" ]; then
+            gh pr create --draft --base "$BASE_BRANCH" --head "$branch" --title 'Restore modeled sensor coverage' --body "The graph checker, packet replay and full test suite passed on this candidate. Review the sensor placement before merging. Original failing run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN"
+          else
+            echo "Existing draft: $pr"
+          fi

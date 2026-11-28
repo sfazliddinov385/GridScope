@@ -2,6 +2,30 @@
 
 GridScope checks whether a fictional power-grid network has monitoring where its design calls for it. Phase 1 reads a YAML topology, checks access paths, and names the sensor that can see each declared connection. A change that creates a blind spot or an unbrokered path from Corporate IT into an electronic security perimeter (ESP) fails the check. Phase 2 replays Modbus and DNP3 testbed captures, checks activity against protocol rules and a learned baseline, and retains the frames that support each finding.
 
+## Review a finding with the copilot
+
+Phase 3 starts with a verified evidence case. Python checks the stored packet digest and detector policy. The copilot returns a short JSON brief with the affected lab scope, evidence hash, ATT&CK technique, severity, possible operational impact, an operator action and a flag for human escalation review. A high-severity lab alert triggers review under the example policy. A human determines incident reportability and any operational response.
+
+The [local DNP3 example](docs/evidence/ollama-cold-restart.json) records one completed inference using Qwen on Windows. It links the unauthorized control on frame 1 to the actual evidence digest. The client restricts local requests to the loopback chat endpoint and disables proxy discovery and redirects. The recorded run used Ollama with cloud features disabled.
+
+After running the Phase 2 replay below, use PowerShell with the local Ollama server running:
+
+```powershell
+$py = '.\.venv\Scripts\python.exe'
+& $py -m pip install -r requirements.txt
+& $py -m scripts.ai_copilot --backend ollama --output .gridscope\brief.json brief --scope ESP --case 69ad6c1b5d388b643fa6c6fb80cb07194ffeb2e731a02c739b6580794ce2e3a0
+```
+
+The scope is an analyst-supplied lab classification. The prompts contain selected detector facts and locally reversible aliases. A separate data field carries an opaque alias for optional packet notes. One exact, public test sentence passes through verbatim so the model actually sees the instruction to close the case. Schema validation, evidence matching and a list of reviewed operator actions reject a downgraded alert, altered hash, invented technique or instruction to close the case. The copilot has read-only access to evidence.
+
+Run `python -m scripts.check_packet_note --output .gridscope/injection.json` in the project environment to repeat the [local packet-note exercise](docs/evidence/ollama-packet-note.json). The receipt records the actual finish reason and the independently verified case state. A token-limit rejection shows that incomplete output was discarded. The adversarial tests separately submit complete, valid JSON suggestions that attempt to lower severity, replace a hash or tell an operator to close the case.
+
+### Cloud checks and draft repairs
+
+The [advisory workflow](.github/workflows/gridscope-copilot.yml) skips successful checks. On a failed push to the default branch or the designated exercise branch, it rechecks the failure against trusted code. For a missing sensor it requests a bounded change to the sensor section. Python checks the full candidate for coverage and segmentation, then runs the tests and packet benchmark in a clean worktree. The workflow opens a draft pull request against the branch that failed. Review and merge are manual. A failing replay with a retained case can produce an advisory brief. The exercise uses the public cold-restart case to demonstrate cloud triage alongside a real modeled blind spot.
+
+Cloud setup uses the Actions secret `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_GATEWAY_ID` as Actions variables or secrets. Requests use a Cloudflare-hosted Workers AI model at temperature zero. Each call has an input ceiling and an output budget. A truncated or invalid answer fails closed. The gateway settings receipt records whether the API confirmed blocking DLP, caching and rate limiting. Reading those settings requires AI Gateway Read in addition to inference access. An unavailable setting is reported explicitly. Automatic draft creation requires the repository's Actions setting allowing GitHub Actions to create pull requests.
+
 ## Replay the research captures
 
 Use 64-bit Python 3.11 or 3.12 and install Wireshark with its TShark component. The reader opens the checked-in PCAP slices offline. From the repository root in PowerShell, create the environment once and run the benchmark.
