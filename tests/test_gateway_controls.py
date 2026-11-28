@@ -22,6 +22,7 @@ def test_saved_dlp_policies_must_cover_both_directions_for_the_same_profile():
         return gateway.blocks_both_directions({"enabled": True, "policies": list(policies)})
     assert check(policy, answer)
     assert check({**policy, "check": ["REQUEST", "RESPONSE"]})
+    assert check({**policy, "check": ["REQUEST", "RESPONSE"], "profiles": [{"id": "financial"}]})
     assert not check(policy)
     for changes in ({"enabled": False}, {"action": "FLAG"}, {"profiles": []}, {"profiles": ["different"]}):
         assert not check(policy, {**answer, **changes})

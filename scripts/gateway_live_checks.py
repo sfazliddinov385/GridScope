@@ -56,12 +56,21 @@ def check_cache_and_rate(client, backend, settings, controls):
         first = probe(client, backend, marker)
         if limit == 1:
             time.sleep(window + 2)
-    second = probe(client, backend, marker)
-    report["cache_probes"] = [first, second]
-    cache_ok = (all(p["http"] == 200 and p["valid_reply"] for p in (first, second))
-                and first["cache"] == "MISS" and second["cache"] == "HIT")
+    cache_probes = report["cache_probes"]
+    cache_probes.append(first)
+    # Allow the initial cache write to become visible before repeating the identical body.
+    for delay in (2, 5, 9)[:max(1, limit - 1)]:
+        time.sleep(delay)
+        repeat = probe(client, backend, marker)
+        cache_probes.append(repeat)
+        if repeat["http"] != 200 or repeat["cache"] == "HIT":
+            break
+    cache_ok = (all(p["http"] == 200 and p["valid_reply"] for p in cache_probes)
+                and first["cache"] == "MISS" and cache_probes[-1]["cache"] == "HIT")
     # Start the rate probe with an empty window; each body is unique.
     time.sleep(window + 2)
+    if settings.get("rate_limiting_technique") == "fixed" and time.time() % window > window / 2:
+        time.sleep(window - (time.time() % window) + 1)
     start = time.monotonic()
     for index in range(limit + 1):
         result = probe(client, backend, f"{marker}-{index}")

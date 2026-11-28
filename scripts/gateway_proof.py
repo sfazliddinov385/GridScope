@@ -22,9 +22,10 @@ def blocks_both_directions(dlp):
             continue
         profiles, checks = policy.get("profiles"), policy.get("check")
         if isinstance(profiles, list) and isinstance(checks, list):
+            identifiers = [p.get("id") if isinstance(p, dict) else p for p in profiles]
             for direction in covered:
                 if direction in checks:
-                    covered[direction].update(profile for profile in profiles if isinstance(profile, str) and profile)
+                    covered[direction].update(p for p in identifiers if isinstance(p, str) and p)
     return bool(covered["REQUEST"] & covered["RESPONSE"])
 
 
@@ -52,6 +53,15 @@ def verify(*, live=False):
         result = {"status": "verified" if all(controls.values()) else "configuration_incomplete", **controls}
         if live:
             from scripts.gateway_live_checks import check_cache_and_rate
+            dlp = settings.get("dlp") or {}
+            policies = dlp.get("policies") or []
+            result["dlp_settings"] = {
+                "enabled": dlp.get("enabled") is True,
+                "policies": [{"enabled": p.get("enabled") is True,
+                              "blocking": p.get("action") == "BLOCK",
+                              "checks": [d for d in ("REQUEST", "RESPONSE") if d in (p.get("check") or [])],
+                              "profile_count": len(p.get("profiles") or [])}
+                             for p in policies if isinstance(p, dict)]}
             result.update(check_cache_and_rate(client, backend, settings, controls))
         return result
 
