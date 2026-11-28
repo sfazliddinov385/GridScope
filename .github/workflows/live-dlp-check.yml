@@ -1,0 +1,32 @@
+name: Verify live Cloudflare DLP
+on:
+  push:
+    branches: [gridscope-dlp-live-check]
+    paths: ['.github/workflows/live-dlp-check.yml', 'scripts/test_live_gateway_dlp.py']
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - run: python -m pip install -r requirements.txt
+      - name: Check enforcement in both directions
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_GATEWAY_ID: ${{ vars.CLOUDFLARE_GATEWAY_ID || secrets.CLOUDFLARE_GATEWAY_ID }}
+        run: python -m scripts.test_live_gateway_dlp dlp-receipt.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: live-dlp-receipt
+          path: dlp-receipt.json
+          if-no-files-found: warn
